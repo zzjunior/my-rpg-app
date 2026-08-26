@@ -1,0 +1,25 @@
+# Segredos e configuracoes locais
+.env
+.env.*
+!.env.example
+
+# Dependencias e artefatos de build
+node_modules/
+dist/
+client/dist/
+server/dist/
+*.log
+
+# Arquivos locais do sistema e do editor
+.DS_Store
+Thumbs.db
+*.swp
+
+# Publicacoes locais e contextos derivados que nao devem ir para um repo publico
+docs/*.pdf
+docs/D&D 5E - Guia do Volo para Monstros (v. Alta Resolução).md
+docs/dd-5e-homebrew-novos-arquetipos-biblioteca-elfica_cópia.md
+docs/dd-5e-regras-basicas-dos-jogadores-biblioteca-elfica.md
+docs/Guia-do-Mestre-D&D-5E.md
+docs/Livro-do-Jogador-DD-5ed-fundo-branco-1.0.md
+docs/old-dd-5e-manual-dos-monstros-biblioteca-elfica.md
