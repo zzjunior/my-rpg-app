@@ -8,8 +8,9 @@ O **D\&D 5e VTT & AI Assistant** é uma plataforma web desenvolvida para uso pes
 
 ### **2.1. Autenticação e Perfis**
 
-> * **Cadastro Simplificado & Login:** Criação de conta com email/senha e Login Social com Google (OAuth 2.0).  
+> * **Cadastro Simplificado & Login:** Criação de conta com email/senha (implementado — ver [auth-architecture.md](./auth-architecture.md)). Login Social com Google (OAuth 2.0) fica para depois: exige credenciais do Google Cloud Console que o projeto ainda não tem.  
 > * **Perfil do Usuário:** Armazenamento de preferências e listagem de fichas e campanhas.
+> * **Credenciais de IA por usuário:** cada usuário conecta sua própria chave de IA (ex.: Gemini), guardada criptografada — o app funciona como um "hub" onde cada Mestre traz a IA que quiser (gratuita ou paga), sem depender de uma chave global do servidor nem de OAuth. Schema já existe (`ai_credentials`); a tela de gerenciamento ainda não foi construída.
 
 ### **2.2. Módulo de Fichas D\&D 5e (Player & SRD 5.1)**
 
@@ -38,18 +39,20 @@ Para manter os custos zerados, evitar limitações de tempo de conexão em hospe
 
 Todo o sistema (Frontend e Backend) rodará dentro de um único serviço na nuvem:
 
-> 1. **Frontend Estático:** O React (Vite) é "buildado" no processo do Docker, gerando uma pasta dist.  
-> 2. **Backend Node.js:** O servidor Node (Express/Fastify) fará o papel duplo:  
-   * Gerenciar o Socket.io (salas e mensagens).  
+> 1. **Frontend Estático:** O React (Vite) é "buildado" no processo do Docker (estágio Node), gerando uma pasta dist.  
+> 2. **Backend Python (FastAPI):** O servidor Python fará o papel duplo:  
+   * Gerenciar o WebSocket (python-socketio) para salas e mensagens.  
    * Conversar com a API do Gemini.  
-   * **Servir a pasta estática do Frontend** (app.use(express.static('dist'))).
+   * **Servir a pasta estática do Frontend** (StaticFiles montado em `/`).
+>
+> Decisão detalhada e justificativa em [architecture.md](./architecture.md).
 
 ### **3.2. Distribuição dos Componentes**
 
 | Camada | Tecnologia | Plataforma / Hospedagem | Justificativa   |
 | :---- | :---- | :---- | :---- |
 | Banco de Dados | MySQL 8.0 | Hostinger (Plano Compartilhado) | O MySQL já existe no seu plano. Basta habilitar o Acesso Remoto no hPanel para permitir a conexão do container. |
-| Aplicação (Front \+ Back) | Docker (Node.js) | Render ou Koyeb | Ambos possuem suporte a Docker no plano gratuito. Mantém a aplicação unificada usando apenas a cota de 1 serviço. |
+| Aplicação (Front \+ Back) | Docker (Node.js para build do frontend \+ Python/FastAPI no backend) | Render ou Koyeb | Ambos possuem suporte a Docker no plano gratuito. Mantém a aplicação unificada usando apenas a cota de 1 serviço. |
 
 ### **3.3. Comparativo para Deploy (Render vs Koyeb)**
 
@@ -63,19 +66,24 @@ O acesso ao MySQL externo será configurado pela variável `DATABASE_URL`, no fo
 ## **4\. Stack Tecnológica Detalhada**
 
 > * **Frontend:** React (Vite), TypeScript, Tailwind CSS, Web Speech API (STT/TTS nativo).  
-> * **Backend:** Node.js, Express ou Fastify, Socket.io (WebSockets padrão sem necessidade de Redis).  
-> * **Banco e ORM:** MySQL remoto (Hostinger) com Prisma ORM.  
-> * **Inteligência Artificial:** SDK @google/genai (Gemini Pro/Flash).  
-> * **Infraestrutura:** Docker (Dockerfile multi-stage build).
+> * **Backend:** Python, FastAPI, python-socketio (WebSockets padrão sem necessidade de Redis).  
+> * **Banco e ORM:** MySQL remoto (Hostinger) com SQLAlchemy 2.0 (async) \+ Alembic.  
+> * **Inteligência Artificial:** SDK google-genai (Gemini Pro/Flash).  
+> * **Infraestrutura:** Docker (Dockerfile multi-stage build: Node para o frontend, Python para o backend).
+>
+> Backend migrado de Node.js/Express para Python/FastAPI em 2026-09-30 — ver [architecture.md](./architecture.md) para o histórico da decisão e [development.md](./development.md) para rodar o ambiente local.
 
-## **5\. Estrutura do Banco de Dados (MySQL / Prisma)**
+## **5\. Estrutura do Banco de Dados (MySQL / SQLAlchemy)**
 
-\[Users\] (id, email, username, google\_id...)  
+\[Users\] (id, email, username, password\_hash, created\_at) — `google_id` fica de fora ate o Google OAuth ser implementado de verdade (ver [auth-architecture.md](./auth-architecture.md))  
+\[AI\_Credentials\] (id, user\_id, provider, encrypted\_api\_key, created\_at, updated\_at) — chave de IA por usuario, criptografada, nao e uma env var global  
 \[Characters\] (id, user\_id, class, stats\_json, spells\_json, inventory\_json, hp...)  
 \[Campaigns\] (id, dm\_id, room\_code, scene\_context...)  
 \[Campaign\_Players\] (campaign\_id, user\_id, character\_id)  
 \[NPCs\] (id, campaign\_id, personality\_prompt, voice\_config...)  
 \[Session\_Logs\] (id, campaign\_id, sender\_type, content...)
+
+`Users` e `AI_Credentials` ja estao implementados e migrados (Alembic); as demais tabelas ainda nao existem.
 
 ## **6\. Roadmap de Implementação**
 
@@ -110,6 +118,10 @@ As páginas foram verificadas em 2026-08-26. Os PDFs fornecidos localmente em `d
 
 ## 8. Status de Implementação
 
-* **Fase 1 iniciada:** estrutura monolítica criada com `client` React/Vite e `server` Node/Express/TypeScript.
-* **Containerização inicial:** `Dockerfile` multi-stage criado; a imagem compila frontend e backend e expõe a porta 3000.
-* **Marco técnico:** endpoint `GET /api/health` disponível para verificar o servidor.
+* **Fase 1 iniciada:** estrutura monolítica criada com `client` React/Vite e `server` Python/FastAPI (migrado de Node/Express/TypeScript em 2026-09-30, ver [architecture.md](./architecture.md)).
+* **Containerização:** `Dockerfile` multi-stage (Node para build do frontend, Python para o backend) validado localmente; expõe a porta 3000. `docker-compose.yml` criado para desenvolvimento local com hot reload.
+* **Marco técnico:** endpoint `GET /api/health` disponível para verificar o servidor; documentação automática da API em `/docs` (Swagger, nativo do FastAPI).
+* **Documentação de colaboração:** [CONTRIBUTING.md](../CONTRIBUTING.md) (fluxo de branches/commits) e [development.md](./development.md) (setup local via Docker) criados para onboarding de outro desenvolvedor no time.
+* **Design system:** Tailwind CSS v4 + shadcn/ui (Base UI) configurados e implementados, ver [design-system.md](./design-system.md).
+* **Autenticação e rotas:** cadastro/login com email/senha implementados (JWT em cookie httpOnly), schema `users` + `ai_credentials` migrado via Alembic (SQLite em dev, MySQL em produção), rotas `/login`, `/cadastro` e `/` (protegida) no frontend — ver [auth-architecture.md](./auth-architecture.md).
+* **Pendente:** Google OAuth, tela de gerenciar credenciais de IA, salas via python-socketio, integração com Gemini, fichas/campanhas (`Characters`, `Campaigns`, `NPCs`, `Session_Logs`).

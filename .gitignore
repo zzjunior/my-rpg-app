@@ -8,7 +8,17 @@ node_modules/
 dist/
 client/dist/
 server/dist/
+server/dist-client/
 *.log
+
+# Python (server)
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+server/dev.db
 
 # Arquivos locais do sistema e do editor
 .DS_Store
