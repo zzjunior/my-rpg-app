@@ -5,19 +5,17 @@ RUN npm ci
 COPY client/ ./
 RUN npm run build
 
-FROM node:22-alpine AS server-build
+FROM python:3.12-slim AS production
 WORKDIR /app/server
-COPY server/package*.json ./
-RUN npm ci
-COPY server/ ./
-RUN npm run build
-
-FROM node:22-alpine AS production
-WORKDIR /app/server
-ENV NODE_ENV=production
-COPY server/package*.json ./
-RUN npm ci --omit=dev
-COPY --from=server-build /app/server/dist ./dist
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+COPY server/requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+COPY server/app ./app
+COPY server/alembic ./alembic
+COPY server/alembic.ini ./
+COPY server/entrypoint.sh ./
+RUN chmod +x entrypoint.sh
 COPY --from=client-build /app/client/dist ./dist-client
 EXPOSE 3000
-CMD ["node", "dist/index.js"]
+CMD ["./entrypoint.sh"]
