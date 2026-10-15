@@ -30,7 +30,7 @@ export function EnterTableDialog({ trigger }: { trigger: ReactElement }) {
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <DialogClose render={<Button />}>Voltar à Taverna</DialogClose>
+          <DialogClose render={<Button />}>Entendi</DialogClose>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 
 import { EnterTableDialog } from '@/components/EnterTableDialog'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { listCredentials } from '@/features/ai-credentials/api'
 import { useAuth } from '@/features/auth/AuthContext'
@@ -80,9 +80,13 @@ export function TavernPage() {
           <p className="min-w-0 flex-1 text-sm">
             Seu Grimório Arcano está vazio — conecte uma chave de IA para dar voz aos seus NPCs.
           </p>
-          <Button variant="outline" size="sm" render={<Link to="/configuracoes" viewTransition />}>
+          <Link
+            to="/configuracoes"
+            viewTransition
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+          >
             Abrir o Grimório
-          </Button>
+          </Link>
         </div>
       )}
 

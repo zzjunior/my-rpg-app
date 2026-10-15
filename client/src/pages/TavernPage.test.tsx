@@ -1,3 +1,4 @@
+import { reset as resetBaseUiLogOnce } from '@base-ui/utils/error'
 import { screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -29,6 +30,17 @@ describe('TavernPage', () => {
       'href',
       '/configuracoes',
     )
+  })
+
+  it('link do Grimório não dispara aviso de botão não nativo', async () => {
+    // Base UI so loga cada aviso uma vez: zera o registro para nao depender da ordem dos testes.
+    resetBaseUiLogOnce()
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.mocked(listCredentials).mockResolvedValue([])
+    renderWithProviders(<TavernPage />)
+    await screen.findByText(/Seu Grimório Arcano está vazio/)
+    expect(consoleError).not.toHaveBeenCalledWith(expect.stringContaining('nativeButton'))
+    consoleError.mockRestore()
   })
 
   it('esconde o aviso com credenciais', async () => {

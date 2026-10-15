@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 
+import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
@@ -101,14 +102,11 @@ export function SettingsPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-svh max-w-lg flex-col gap-6 p-4 py-10">
-      <div>
-        <h1 className="text-2xl font-semibold">Credenciais de IA</h1>
-        <p className="text-muted-foreground text-sm">
-          Conecte sua propria chave de IA (Gemini, OpenAI, Anthropic ou qualquer outro provedor)
-          para usar durante suas sessoes como Mestre.
-        </p>
-      </div>
+    <div className="mx-auto flex max-w-lg flex-col gap-6">
+      <PageHeader
+        title="Grimório Arcano"
+        subtitle="Suas chaves de IA — conecte sua própria chave (Gemini, OpenAI, Anthropic ou outro) para dar voz aos seus NPCs."
+      />
 
       <Card>
         <CardHeader>
@@ -198,6 +196,6 @@ export function SettingsPage() {
           </Card>
         ))}
       </div>
-    </main>
+    </div>
   )
 }

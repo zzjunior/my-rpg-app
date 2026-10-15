@@ -79,6 +79,8 @@ npm test -- --run   # uma execução só
 
 O script `test` chama `node ./node_modules/vitest/vitest.mjs` em vez de `vitest` direto: o `&` no nome da pasta (`my-d&d-app`) quebra os atalhos `.cmd` do npm no Windows. Pelo mesmo motivo, `npm run build` e `npm run lint` falham no Windows host. Rode-os direto pelo Node (`node node_modules/typescript/bin/tsc -b && node node_modules/vite/bin/vite.js build`, `node node_modules/oxlint/bin/oxlint`) ou dentro do container.
 
+**Atenção (Docker no Windows):** as mudanças de arquivo feitas no Windows nem sempre chegam ao Vite dentro do container pelo bind mount, e aí o dev server continua servindo a versão antiga do módulo, mesmo depois de recarregar a página. Se uma alteração não aparecer no navegador, rode `docker compose restart client`. Observado em 2026-10-15.
+
 ## Banco de dados e migrations (Alembic)
 
 O `docker-compose.yml` sobe um MySQL 8.0 de verdade (serviço `db`, com volume próprio `mysql_data` para persistir os dados entre reinícios) — não usamos SQLite nem em dev, para não ter diferenças de comportamento entre dev e produção (que também é MySQL, na Hostinger).
