@@ -42,6 +42,13 @@ describe('AppRoutes', () => {
     expect(await screen.findByRole('dialog')).toHaveTextContent('ainda estão sendo montadas')
   })
 
+  it('Perfil tem alvos de toque de pelo menos 44px para Sair e tema', () => {
+    renderWithProviders(<AppRoutes />, { path: '/perfil' })
+    const main = screen.getByRole('main')
+    expect(within(main).getByRole('button', { name: /Sair/ })).toHaveClass('min-h-11')
+    expect(within(main).getByRole('button', { name: 'Ativar tema claro' })).toHaveClass('min-h-11')
+  })
+
   it('Perfil mostra dados e link do Grimório', () => {
     renderWithProviders(<AppRoutes />, { path: '/perfil' })
     const main = screen.getByRole('main')

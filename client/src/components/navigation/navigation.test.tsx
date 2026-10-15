@@ -16,6 +16,12 @@ describe('BottomTabBar', () => {
     }
     expect(within(nav).queryByRole('link', { name: /Grimório/ })).toBeNull()
   })
+
+  it('no Grimório a aba Perfil fica ativa (o Grimório vive dentro de Perfil no mobile)', () => {
+    renderWithProviders(<BottomTabBar />, { path: '/configuracoes' })
+    const nav = screen.getByRole('navigation', { name: 'Navegação principal (mobile)' })
+    expect(within(nav).getByRole('link', { name: 'Perfil' })).toHaveAttribute('aria-current', 'page')
+  })
 })
 
 describe('AppSidebar', () => {

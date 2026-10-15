@@ -1,5 +1,5 @@
 import { reset as resetBaseUiLogOnce } from '@base-ui/utils/error'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { listCredentials } from '@/features/ai-credentials/api'
@@ -75,7 +75,17 @@ describe('TavernPage', () => {
     const username = 'b'.repeat(60)
     renderWithProviders(<TavernPage />, { auth: { user: { id: 2, email: 'b@b.dev', username } } })
     const heading = screen.getByRole('heading', { level: 1 })
-    expect(heading).toHaveClass('truncate')
-    expect(heading).toHaveAttribute('title', `Bem-vindo à Taverna, ${username}`)
+    expect(heading).not.toHaveClass('truncate')
+    const name = within(heading).getByText(username)
+    expect(name).toHaveClass('block', 'truncate')
+    expect(name).toHaveAttribute('title', username)
+  })
+
+  it('saudação não esconde o nome: o nome fica numa linha própria', () => {
+    vi.mocked(listCredentials).mockResolvedValue([])
+    renderWithProviders(<TavernPage />)
+    const heading = screen.getByRole('heading', { level: 1 })
+    expect(heading).toHaveTextContent(`Bem-vindo à Taverna, ${testUser.username}`)
+    expect(within(heading).getByText(testUser.username)).toHaveClass('block')
   })
 })

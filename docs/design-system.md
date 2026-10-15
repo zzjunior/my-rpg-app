@@ -144,6 +144,10 @@ Todo movimento fica dentro de `@media (prefers-reduced-motion: no-preference)`. 
 | `glow-active` | `box-shadow` com `--primary` | Item ativo da navegação |
 | Troca de página e de tema | View Transitions API (`viewTransition` do React Router; `startViewTransition` no `ThemeProvider`) | Crossfade de 200ms; indicador do menu com `view-transition-name: nav-indicator` |
 
+**Componentes do shadcn:** os componentes gerados (`dialog`, `tooltip`) animam via `tw-animate-css`, que ignora `prefers-reduced-motion`. O `globals.css` zera essas animações por `data-slot` no bloco `reduce`. Ao adicionar um componente animado novo via CLI, inclua o `data-slot` dele nessa lista.
+
+**`color-scheme`:** `:root` declara `light` e `.dark` declara `dark`, para que scrollbars, autofill e controles nativos sigam o tema.
+
 **Atenção:** o LightningCSS (minificador do Vite) colapsa `color-mix()` com porcentagem vinda de `var()`. Por isso o brilho anima o **tamanho** do gradiente via `@property`, e não a intensidade da cor.
 
 ---

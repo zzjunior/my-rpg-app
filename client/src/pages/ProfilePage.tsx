@@ -48,12 +48,12 @@ export function ProfilePage() {
           </Link>
           <div className="flex items-center justify-between gap-2 p-2">
             <span className="text-sm">Aparência</span>
-            <ThemeToggle showLabel />
+            <ThemeToggle showLabel className="min-h-11" />
           </div>
         </CardContent>
       </Card>
 
-      <Button variant="outline" onClick={() => logout()}>
+      <Button variant="outline" className="min-h-11" onClick={() => logout()}>
         <LogOut aria-hidden="true" />
         Sair
       </Button>

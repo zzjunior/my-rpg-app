@@ -44,7 +44,7 @@ function ShortcutCard({
 export function TavernPage() {
   const { user } = useAuth()
   const [hasCredentials, setHasCredentials] = useState<boolean | null>(null)
-  const greeting = `Bem-vindo à Taverna, ${user?.username ?? 'aventureiro'}`
+  const username = user?.username ?? 'aventureiro'
 
   useEffect(() => {
     listCredentials()
@@ -55,8 +55,12 @@ export function TavernPage() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <h1 className="font-display truncate text-2xl font-bold md:text-4xl" title={greeting}>
-          {greeting}
+        {/* Nome em linha propria: no celular a saudacao inteira nao cabe e o nome seria cortado. */}
+        <h1 className="font-display min-w-0 text-2xl font-bold md:text-4xl">
+          Bem-vindo à Taverna,{' '}
+          <span className="text-primary block truncate" title={username}>
+            {username}
+          </span>
         </h1>
         <p className="text-muted-foreground">
           A lareira está acesa e as canecas cheias. Para onde a aventura te leva hoje?

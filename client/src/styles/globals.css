@@ -321,4 +321,20 @@
   ::view-transition-new(*) {
     animation: none !important;
   }
+
+  /* Componentes gerados pelo shadcn animam via tw-animate-css, que ignora reduced-motion. */
+  [data-slot='dialog-content'],
+  [data-slot='dialog-overlay'],
+  [data-slot='tooltip-content'] {
+    animation: none !important;
+  }
+}
+
+/* Controles nativos (scrollbar, autofill, selects) seguem o tema. */
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
 }
