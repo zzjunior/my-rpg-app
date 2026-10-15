@@ -4,11 +4,11 @@ import { ProtectedRoute } from '@/features/auth/ProtectedRoute'
 import { AppShell } from '@/layouts/AppShell'
 import { CampaignsPage } from '@/pages/CampaignsPage'
 import { CharactersPage } from '@/pages/CharactersPage'
-import { HomePage } from '@/pages/HomePage'
 import { LoginPage } from '@/pages/LoginPage'
 import { ProfilePage } from '@/pages/ProfilePage'
 import { RegisterPage } from '@/pages/RegisterPage'
 import { SettingsPage } from '@/pages/SettingsPage'
+import { TavernPage } from '@/pages/TavernPage'
 
 export function AppRoutes() {
   return (
@@ -22,7 +22,7 @@ export function AppRoutes() {
           </ProtectedRoute>
         }
       >
-        <Route index element={<HomePage />} />
+        <Route index element={<TavernPage />} />
         <Route path="personagens" element={<CharactersPage />} />
         <Route path="campanhas" element={<CampaignsPage />} />
         <Route path="configuracoes" element={<SettingsPage />} />

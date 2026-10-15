@@ -26,11 +26,9 @@ describe('AppRoutes', () => {
 
   it('rota desconhecida volta à Taverna', async () => {
     renderWithProviders(<AppRoutes />, { path: '/nao-existe' })
-    const nav = screen.getByRole('navigation', { name: 'Navegação principal' })
-    expect(await within(nav).findByRole('link', { name: /Taverna/ })).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /Bem-vindo à Taverna/ }),
+    ).toBeInTheDocument()
   })
 
   it('sem login vai para /login', () => {
