@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { ApiError } from '@/features/auth/api'
 import { useAuth } from '@/features/auth/AuthContext'
+import { ApiError } from '@/lib/api'
 
 const registerSchema = z
   .object({

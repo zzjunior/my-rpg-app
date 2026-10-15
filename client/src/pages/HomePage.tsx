@@ -1,5 +1,6 @@
 import { faDAndD } from '@fortawesome/free-brands-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { Link } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthContext'
@@ -15,7 +16,12 @@ export function HomePage() {
         Ola, {user?.username}. Design system em construcao — tokens de marca (violeta/vermelho) e
         componentes shadcn/ui ja configurados.
       </p>
-      <Button onClick={() => logout()}>Sair</Button>
+      <div className="flex gap-2">
+        <Button variant="outline" render={<Link to="/configuracoes" />}>
+          Credenciais de IA
+        </Button>
+        <Button onClick={() => logout()}>Sair</Button>
+      </div>
     </main>
   )
 }
