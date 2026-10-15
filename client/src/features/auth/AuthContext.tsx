@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import * as authApi from './api'
 import type { User } from './api'
 
-type AuthContextValue = {
+export type AuthContextValue = {
   user: User | null
   isLoading: boolean
   login: (email: string, password: string) => Promise<void>
@@ -11,7 +11,7 @@ type AuthContextValue = {
   logout: () => Promise<void>
 }
 
-const AuthContext = createContext<AuthContextValue | null>(null)
+export const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
