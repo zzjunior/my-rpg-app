@@ -1,7 +1,7 @@
 # Autenticação, Usuários e Credenciais de IA
 
-> **Status:** Implementado (email/senha) — Google OAuth documentado como próximo passo, não implementado.
-> **Data:** 2026-09-30
+> **Status:** Implementado (email/senha + credenciais de IA por usuário) — Google OAuth documentado como próximo passo, não implementado.
+> **Data:** 2026-09-30 (criação) / 2026-10-15 (credenciais de IA)
 > **Relacionado a:** [architecture.md](./architecture.md) (backend Python/FastAPI), [design-system.md](./design-system.md) (componentes de UI usados nas telas), [context-plan-app.md](./context-plan-app.md) (plano de produto)
 > **Escopo deste documento:** autenticação própria (cadastro/login), modelo de dados de usuário, arquitetura de rotas/telas no frontend, e a decisão de credenciais de IA por usuário.
 
@@ -31,7 +31,10 @@ O plano original (`context-plan-app.md` §2.1) previa email/senha **e** Google O
 | `google_id` | **Fora da migration inicial** | Incluir coluna já, sem uso | Coluna sem código associado é exatamente o tipo de scaffolding morto que o projeto decidiu evitar. Entra numa migration própria quando o OAuth for implementado de verdade. |
 | Rotas (frontend) | **`react-router`** (pacote unificado v7) | `react-router-dom` (descontinuado como pacote separado na v7) | É o pacote correto para v7 numa SPA Vite; modo declarativo simples (`<Routes>`/`<Route>`), sem loaders/data-router — não necessário neste escopo. |
 | Chamadas à API | **Sempre relativas** (`/api/auth/...`, `credentials: 'include'`) | URL absoluta do backend + CORS explícito | Produção já é same-origin (container único). Em dev, um proxy do Vite (seção 5) torna tudo same-origin também, evitando qualquer complexidade de cookie cross-origin. |
-| Formulários (frontend) | **`react-hook-form` + `zod`** com as primitivas `Field`/`FieldLabel`/`FieldError` do shadcn/ui | O componente `Form` "clássico" do shadcn/ui (wrapper de `react-hook-form`) | O registro `form` do shadcn/ui está quebrado/vazio na versão atual da CLI (preset Base UI ainda não portou esse wrapper — confirmado ao rodar `npx shadcn view @shadcn/form`, que retorna um item sem `files`). O substituto atual e funcional é `field` (primitivas de layout), usado com `react-hook-form` diretamente via `register()`. |
+| Formulários (frontend) | **`react-hook-form` + `zod`** com as primitivas `Field`/`FieldLabel`/`FieldError` do shadcn/ui | O componente `Form` "clássico" do shadcn/ui (wrapper de `react-hook-form`) | O registro `form` do shadcn/ui está quebrado/vazio na versão atual da CLI (preset Base UI ainda não portou esse wrapper — confirmado ao rodar `npx shadcn view @shadcn/form`, que retorna um item sem `files`). O substituto atual e funcional é `field` (primitivas de layout), usado com `react-hook-form` diretamente via `register()`. Para componentes controlados não-nativos (ex.: `Select`), usar `Controller` do `react-hook-form` em vez de `register()`. |
+| Componentes controláveis (Button, Select) | **prop `render`** do Base UI | `asChild` (padrão Radix) | O `Button`/`Select` deste projeto vêm de `@base-ui/react`, não Radix — a API de composição polimórfica é `render={<Elemento />}`, não `asChild` + filho único. Confirmado lendo o `.d.ts` do pacote antes de usar. |
+| Credenciais de IA: identificação do recurso | **`PUT /api/ai-credentials/{provider}`** (upsert idempotente, provider normalizado via `strip().lower()`) | `POST` com `provider` só no body | `provider` é a chave natural do recurso (reforçada pela unique constraint), não um ID gerado pelo servidor — semântica de PUT. Normalizar evita que "Gemini" e "gemini" colidam de formas inconsistentes com a unique constraint. |
+| Entrada da chave de IA | **`SecretStr`** (Pydantic) no schema de request | `str` comum | Garante que `repr()`/`str()` nunca vazem o valor em log ou traceback acidental, mesmo sem ninguém logar a chave de propósito. |
 
 ---
 
@@ -48,14 +51,16 @@ users
 ai_credentials
 ├── id                    PK
 ├── user_id               FK -> users.id (ondelete CASCADE), indexado
-├── provider              ex.: "gemini"
-├── encrypted_api_key     criptografado com Fernet, NAO e hash
+├── provider              ex.: "gemini" — normalizado (strip + lower) antes de qualquer query/insert
+├── encrypted_api_key     Text, criptografado com Fernet, NAO e hash
 ├── created_at
 ├── updated_at
 └── unique(user_id, provider)
 ```
 
-Migration inicial: `server/alembic/versions/02f19b8693bd_create_users_and_ai_credentials.py`. Nenhuma tela ainda escreve em `ai_credentials` — só o schema existe, para não exigir uma migration retrabalhada quando a tela de gerenciar credenciais for construída (ver seção 9).
+Migrations: `server/alembic/versions/02f19b8693bd_create_users_and_ai_credentials.py` (criação) e `e9fda78da640_widen_ai_credentials_encrypted_api_key.py` (`encrypted_api_key` de `VARCHAR(500)` para `Text` — o overhead do Fernet em base64 podia estourar 500 caracteres pra chaves de API longas).
+
+CRUD completo implementado em 2026-10-15 (`routers/ai_credentials.py`, tela `/configuracoes`) — ver seção 6.
 
 ---
 
@@ -68,15 +73,17 @@ Request
 CORSMiddleware (allow_credentials=True)
    │
    ▼
-routers/auth.py  ──uses──>  core/security.py (hash, JWT, Fernet)
-   │                              │
-   │                        core/deps.py (get_current_user: le cookie -> decodifica JWT -> busca User)
+routers/auth.py            ──uses──>  core/security.py (hash, JWT, Fernet)
+routers/ai_credentials.py  ──uses──┘        │
+   │                                  core/deps.py (get_current_user: le cookie -> decodifica JWT -> busca User)
    ▼
-db.py (engine async: SQLite em dev / MySQL em producao)
+db.py (engine async: MySQL em dev/producao via Docker; SQLite so sem Docker)
    │
    ▼
 models/ (User, AICredential — SQLAlchemy 2.0 declarative)
 ```
+
+`routers/ai_credentials.py` reusa a mesma `get_current_user` dependency — toda query filtra explicitamente por `user_id`, nunca só por `provider` (senão um usuário mexeria na credencial de outro).
 
 Cookie de sessão (`access_token`): `httpOnly`, `SameSite=Lax`, `secure` controlado por `COOKIE_SECURE` (False em dev, True em produção atrás de HTTPS), `max_age` = `JWT_EXPIRE_MINUTES` (7 dias por padrão).
 
@@ -85,9 +92,10 @@ Cookie de sessão (`access_token`): `httpOnly`, `SameSite=Lax`, `secure` control
 ## 5. Estrutura (Frontend — Rotas e Telas)
 
 ```
-/login      -> LoginPage (publica)
-/cadastro   -> RegisterPage (publica)
-/           -> ProtectedRoute -> HomePage (landing, exige sessao)
+/login          -> LoginPage (publica)
+/cadastro       -> RegisterPage (publica)
+/               -> ProtectedRoute -> HomePage (landing, exige sessao)
+/configuracoes  -> ProtectedRoute -> SettingsPage (credenciais de IA, exige sessao)
 ```
 
 ```
@@ -109,19 +117,23 @@ Em desenvolvimento, o Vite (`client/vite.config.ts`) faz proxy de `/api` para o 
 ### Backend (`server/`)
 ```
 app/
-├── config.py          # + secret_key, encryption_key, jwt_expire_minutes, cookie_secure
-├── db.py               # engine async, fallback SQLite/MySQL
+├── config.py                 # + secret_key, encryption_key, jwt_expire_minutes, cookie_secure
+├── db.py                      # engine async, MySQL em dev/producao, SQLite so sem Docker
 ├── models/
-│   ├── base.py          # DeclarativeBase
+│   ├── base.py                 # DeclarativeBase
 │   ├── user.py
-│   └── ai_credential.py
-├── schemas/auth.py      # UserCreate, UserLogin, UserPublic (Pydantic)
+│   └── ai_credential.py         # encrypted_api_key: Text
+├── schemas/
+│   ├── auth.py                  # UserCreate, UserLogin, UserPublic (Pydantic)
+│   └── ai_credential.py          # AICredentialCreate (api_key: SecretStr), AICredentialPublic
 ├── core/
-│   ├── security.py      # hash/verify de senha, JWT, Fernet (encrypt/decrypt de chaves de IA)
-│   └── deps.py           # get_current_user
-├── routers/auth.py       # /api/auth/register, /login, /logout, /me
-└── main.py                # inclui auth.router
-alembic/                   # migrations (render_as_batch=True desde o inicio)
+│   ├── security.py               # hash/verify de senha, JWT, Fernet (encrypt/decrypt de chaves de IA)
+│   └── deps.py                    # get_current_user
+├── routers/
+│   ├── auth.py                     # /api/auth/register, /login, /logout, /me
+│   └── ai_credentials.py            # GET/PUT/DELETE /api/ai-credentials/{provider}
+└── main.py                           # inclui auth.router e ai_credentials.router
+alembic/                                # migrations (render_as_batch=True desde o inicio)
 ```
 
 ### Frontend (`client/`)
@@ -131,12 +143,17 @@ src/
 ├── pages/
 │   ├── LoginPage.tsx
 │   ├── RegisterPage.tsx
-│   └── HomePage.tsx        # landing protegida (ex-conteudo de App.tsx)
-├── features/auth/
-│   ├── api.ts
-│   ├── AuthContext.tsx
-│   └── ProtectedRoute.tsx
-└── App.tsx                  # shell: <AuthProvider><AppRouter /></AuthProvider>
+│   ├── HomePage.tsx            # landing protegida (ex-conteudo de App.tsx)
+│   └── SettingsPage.tsx          # /configuracoes — lista + form de credenciais de IA
+├── features/
+│   ├── auth/
+│   │   ├── api.ts                 # reexporta de lib/api.ts
+│   │   ├── AuthContext.tsx
+│   │   └── ProtectedRoute.tsx
+│   └── ai-credentials/
+│       └── api.ts                  # listCredentials, upsertCredential, deleteCredential
+├── lib/api.ts                        # request<T>/ApiError — extraido de features/auth/api.ts
+└── App.tsx                            # shell: <AuthProvider><AppRouter /></AuthProvider>
 ```
 
 ---
@@ -145,7 +162,8 @@ src/
 
 - Cadastro e login com email/senha, sessão via cookie `httpOnly`, logout.
 - Modelo de dados `users` e `ai_credentials` (schema completo, migrado).
-- Rotas e telas: `/login`, `/cadastro`, `/` (protegida).
+- CRUD completo de credenciais de IA (`GET`/`PUT`/`DELETE /api/ai-credentials/{provider}`), multi-provedor (sem OAuth — usuário cola o próprio token), chave nunca retornada em nenhuma resposta.
+- Rotas e telas: `/login`, `/cadastro`, `/` (protegida), `/configuracoes` (protegida).
 - Proxy de dev para chamadas de API sempre relativas.
 
 ---
@@ -153,7 +171,8 @@ src/
 ## 8. Fora de Escopo (próximos passos documentados)
 
 - **Google OAuth** — arquitetura já prevê o campo `google_id` como migration futura quando houver credenciais reais do Google Cloud Console.
-- **Tela de gerenciar credenciais de IA** — o schema (`ai_credentials`) já existe; falta a UI para o usuário cadastrar/rotacionar sua chave (ex.: Gemini) e o endpoint correspondente.
+- **Validar o token da credencial de IA contra a API real do provedor** — hoje só aceita, criptografa e salva; se o usuário colar uma chave inválida, só vai descobrir quando tentar usar a IA de fato.
+- **Usar a credencial numa chamada de IA de verdade** — isso é a feature de NPCs/voz, mais adiante no roadmap de produto.
 - **Reset de senha** e **verificação de email**.
 - **Revogação de sessão server-side** — ver riscos, seção 9 a seguir.
 
@@ -165,15 +184,18 @@ src/
 - **Rotação de `ENCRYPTION_KEY` invalida todas as credenciais de IA já salvas** — não há versionamento de chave. Trocar `ENCRYPTION_KEY` em produção sem um plano de re-criptografia quebra o acesso às chaves de IA já cadastradas pelos usuários.
 - **`COOKIE_SECURE` precisa ser `True` em produção** (Render/Koyeb, atrás de HTTPS) — se esquecido, o cookie de sessão trafega sem `Secure`, o que é uma regressão de segurança real, não cosmética.
 - **MySQL reinicia internamente na primeira inicialização de um volume novo** (comportamento padrão da imagem oficial `mysql:8.0`: sobe um servidor temporário para rodar os scripts de init, depois reinicia). O `server` pode tentar conectar durante essa janela e falhar — mitigado por retentativa automática em `server/entrypoint.sh` (até 15 tentativas, 2s de intervalo), então nenhuma ação manual é necessária, mas o primeiro `docker compose up` de um volume novo pode demorar alguns segundos a mais que os seguintes.
+- **Sem validação ativa do token de IA** (ver seção 8) — um usuário pode salvar uma chave inválida/expirada e só descobrir quando a IA de fato for chamada.
 
 ---
 
 ## 10. Roadmap
 
 1. ~~Cadastro/login com email/senha, cookie httpOnly, schema de `users` e `ai_credentials`.~~ **Feito.**
-2. Tela de gerenciamento de credenciais de IA (usuário cadastra/rotaciona a própria chave, ex.: Gemini) — usa `core/security.encrypt_api_key`/`decrypt_api_key`, que já existem.
-3. Google OAuth (Authlib) quando houver credenciais reais do Google Cloud Console — inclui migration nova para `google_id`.
-4. Avaliar sessão opaca em tabela caso revogação imediata vire um requisito real.
+2. ~~Tela de gerenciamento de credenciais de IA (`/configuracoes`, CRUD completo, multi-provedor).~~ **Feito.**
+3. Validar o token de IA contra a API real do provedor antes de salvar.
+4. Usar a credencial de IA numa chamada real (feature de NPCs/voz).
+5. Google OAuth (Authlib) quando houver credenciais reais do Google Cloud Console — inclui migration nova para `google_id`.
+6. Avaliar sessão opaca em tabela caso revogação imediata vire um requisito real.
 
 ---
 
@@ -193,3 +215,4 @@ src/
 |---|---|
 | 2026-09-30 | Criação do documento e implementação: cadastro/login com email/senha, JWT em cookie httpOnly, schema `users` + `ai_credentials`, rotas `/login`/`/cadastro`/`/` no frontend. Validado via `docker compose up` (dev) e build de produção (`docker build` + `docker run`), ambos com o fluxo completo cadastro → login → me → logout testado via curl. |
 | 2026-09-30 | Revisão: banco de dev trocado de SQLite para MySQL 8.0 em container (`docker-compose.yml`, serviço `db`) — dev e produção agora usam o mesmo motor de banco. Adicionado `server/entrypoint.sh` com retentativa automática de `alembic upgrade head`, necessário por causa do reinício interno do MySQL na primeira inicialização do volume. Fluxo completo revalidado contra o MySQL real (curl + consulta SQL direta). |
+| 2026-10-15 | Implementada a tela de gerenciar credenciais de IA: `routers/ai_credentials.py` (`GET`/`PUT`/`DELETE /api/ai-credentials/{provider}`, upsert idempotente, provider normalizado, `SecretStr` na entrada), migration alterando `encrypted_api_key` para `Text`, página `/configuracoes` (`SettingsPage.tsx`, Select + Field, multi-provedor sem OAuth). Extraído `client/src/lib/api.ts` (helper `request`/`ApiError`) de `features/auth/api.ts` para reuso. Corrigido um bug real de ambiente: `server/entrypoint.sh` tinha virado CRLF num `git checkout` no Windows, quebrando o shebang dentro do container — corrigido e adicionado `.gitattributes` forçando LF em `*.sh`/`Dockerfile*`/`*.y*ml` pra não voltar a acontecer. Validado via curl (CRUD completo, normalização, 404 em delete duplicado) e inspeção direta do MySQL confirmando que a chave nunca aparece em texto claro. |

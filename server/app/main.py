@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
-from app.routers import auth
+from app.routers import ai_credentials, auth
 
 app = FastAPI(title="dd-vtt-server")
 
@@ -18,6 +18,7 @@ app.add_middleware(
 )
 
 app.include_router(auth.router)
+app.include_router(ai_credentials.router)
 
 
 @app.get("/api/health")
