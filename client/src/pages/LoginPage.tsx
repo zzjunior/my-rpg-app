@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/features/auth/AuthContext'
+import { AuthLayout } from '@/layouts/AuthLayout'
 
 const loginSchema = z.object({
   email: z.string().email('Email invalido'),
@@ -36,10 +37,10 @@ export function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-svh items-center justify-center p-4">
-      <Card className="w-full max-w-sm">
+    <AuthLayout>
+      <Card className="enter-fade w-full max-w-sm">
         <CardHeader>
-          <CardTitle>Entrar</CardTitle>
+          <CardTitle className="font-display text-xl">Entrar</CardTitle>
           <CardDescription>Acesse sua conta para continuar</CardDescription>
         </CardHeader>
         <CardContent>
@@ -74,6 +75,6 @@ export function LoginPage() {
           </p>
         </CardContent>
       </Card>
-    </main>
+    </AuthLayout>
   )
 }

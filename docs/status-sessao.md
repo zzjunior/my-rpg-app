@@ -20,7 +20,12 @@ O plugin "superpowers" não estava de fato instalado no Claude Code local. Em 20
 ## Próximos passos (ordem combinada com o usuário)
 
 1. ~~Tela de credenciais de IA~~ **Feito e em produção** (PR #2).
-2. **Painel imersivo (em andamento, branch `feature/hub-shell`)** — decomposto em 3 subprojetos sequenciais: (a) hub pós-login/casca do app, (b) painel do Mestre na sala, (c) tela do jogador na sala. Spec do (a): [superpowers/specs/2026-10-15-hub-shell-design.md](./superpowers/specs/2026-10-15-hub-shell-design.md). (b) e (c) dependem de dados das Fases 2/3 — decidir na hora se usam mock ou intercalam com elas.
+2. **Painel imersivo** — decomposto em 3 subprojetos sequenciais:
+   - (a) **hub pós-login/casca do app: implementado na branch `feature/hub-shell`** (aguardando merge). Spec: [superpowers/specs/2026-10-15-hub-shell-design.md](./superpowers/specs/2026-10-15-hub-shell-design.md). Plano: [superpowers/plans/2026-10-15-hub-shell.md](./superpowers/plans/2026-10-15-hub-shell.md).
+   - (b) painel do Mestre na sala — **próximo**.
+   - (c) tela do jogador na sala.
+
+   (b) e (c) dependem de dados das Fases 2/3; decidir na hora se usam mock ou intercalam com elas.
 3. Fichas de personagem (`context-plan-app.md` Fase 2).
 4. Salas/VTT com python-socketio (Fase 3) — rolador de dados, sincronização em tempo real.
 5. Google OAuth (deliberadamente por último).

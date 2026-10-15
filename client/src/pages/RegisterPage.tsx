@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/features/auth/AuthContext'
+import { AuthLayout } from '@/layouts/AuthLayout'
 import { ApiError } from '@/lib/api'
 
 const registerSchema = z
@@ -48,10 +49,10 @@ export function RegisterPage() {
   }
 
   return (
-    <main className="flex min-h-svh items-center justify-center p-4">
-      <Card className="w-full max-w-sm">
+    <AuthLayout>
+      <Card className="enter-fade w-full max-w-sm">
         <CardHeader>
-          <CardTitle>Cadastre-se</CardTitle>
+          <CardTitle className="font-display text-xl">Cadastre-se</CardTitle>
           <CardDescription>Crie sua conta para comecar a jogar</CardDescription>
         </CardHeader>
         <CardContent>
@@ -101,6 +102,6 @@ export function RegisterPage() {
           </p>
         </CardContent>
       </Card>
-    </main>
+    </AuthLayout>
   )
 }

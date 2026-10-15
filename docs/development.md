@@ -67,6 +67,20 @@ docker compose up client
 2. Reconstrua a imagem: `docker compose build client`.
 3. Suba de novo com `docker compose up -d --force-recreate --renew-anon-volumes`. O `--renew-anon-volumes` é necessário porque o `node_modules` do container roda num volume anônimo (para não ser sobrescrito pelo bind mount do código) — sem essa flag, o container continua usando o `node_modules` antigo mesmo depois do rebuild, e a dependência nova aparece como "Failed to resolve import".
 
+## Testes do frontend (só local)
+
+O `client/` usa **Vitest + Testing Library** (ambiente `jsdom`, setup em `client/src/test/setup.ts`). Os testes rodam **apenas no fluxo local**: não fazem parte do `Dockerfile`, do `Dockerfile.dev` nem do deploy no Render (decisão de 2026-10-15).
+
+```
+cd client
+npm test            # modo watch
+npm test -- --run   # uma execução só
+```
+
+O script `test` chama `node ./node_modules/vitest/vitest.mjs` em vez de `vitest` direto: o `&` no nome da pasta (`my-d&d-app`) quebra os atalhos `.cmd` do npm no Windows. Pelo mesmo motivo, `npm run build` e `npm run lint` falham no Windows host. Rode-os direto pelo Node (`node node_modules/typescript/bin/tsc -b && node node_modules/vite/bin/vite.js build`, `node node_modules/oxlint/bin/oxlint`) ou dentro do container.
+
+**Atenção (Docker no Windows):** as mudanças de arquivo feitas no Windows nem sempre chegam ao Vite dentro do container pelo bind mount, e aí o dev server continua servindo a versão antiga do módulo, mesmo depois de recarregar a página. Se uma alteração não aparecer no navegador, rode `docker compose restart client`. Observado em 2026-10-15.
+
 ## Banco de dados e migrations (Alembic)
 
 O `docker-compose.yml` sobe um MySQL 8.0 de verdade (serviço `db`, com volume próprio `mysql_data` para persistir os dados entre reinícios) — não usamos SQLite nem em dev, para não ter diferenças de comportamento entre dev e produção (que também é MySQL, na Hostinger).
