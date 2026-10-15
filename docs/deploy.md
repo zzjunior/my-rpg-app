@@ -37,6 +37,10 @@ O arquivo `render.yaml` na raiz do repositório é um **Blueprint** do Render �
 - **`GOOGLE_CALLBACK_URL`:** quando for implementar Google OAuth, essa variável precisa apontar para a URL real do Render (`https://dd-vtt-app.onrender.com/api/auth/google/callback`), não `localhost`.
 - **Trocar de plano:** se o cold start do free tier incomodar durante o jogo, dá para migrar pro plano pago do Render sem mudar nada no `render.yaml` além do campo `plan`.
 
+## Tela de cold start (decisão 2026-10-15)
+
+A tela de "spinning up" que aparece quando a instância free acorda é servida pelo proxy do Render, antes do container subir — **não é personalizável**. Alternativas avaliadas e descartadas por ora: ping periódico pra manter acordado (contraria a premissa de custo zero/free tier) e página de entrada estática hospedada fora do container (o projeto hoje vive inteiro no Render, sem página separada). Mantemos o comportamento padrão do Render.
+
 ## Troubleshooting
 
 - **Deploy fica "unhealthy":** geralmente é `DATABASE_URL` errada/inacessível (verifique se o acesso remoto está habilitado no hPanel da Hostinger) ou `ENCRYPTION_KEY` ausente/vazia (o app falha ao iniciar se as credenciais de IA não puderem ser criptografadas).
